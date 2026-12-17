@@ -190,8 +190,10 @@ or, without activating the venv:
    appears separately and the answer states Monday and Wednesday,
    7:00 PM–9:00 PM. Ask “When is my LangChain class?” for Saturday,
    3:00 PM–6:00 PM.
-2. **General teaching** — “Explain what an AI agent is.” answers without
-   calling a tool and gives a beginner definition plus example.
+2. **General teaching** — “Explain why testing your code is important when
+   learning Python.” answers without calling a tool and gives a beginner
+   explanation plus example. (Glossary terms such as “AI agent” should call
+   `define_term`.)
 3. **Glossary** — “What does RAG mean?” calls `define_term` with a definition
    and example. An unknown term returns an honest not-in-glossary message;
    any outside explanation must be labelled general knowledge.
@@ -274,7 +276,7 @@ POSIX: `.venv/bin/python -m pytest -q`
 
 - No network calls, no real API keys, deterministic.
 - Latest recorded run (2026-12-17):
-  **`346 passed, 9 skipped in 29.12s`**. The 9 skipped tests are the opt-in
+  **`346 passed, 9 skipped in 31.05s`**. The 9 skipped tests are the opt-in
   live Gemini tests.
 - Coverage includes tools/data, quiz bank + engine + no-leak AppTest, settings
   and secret redaction, `.env.example`/`.gitignore` security assertions, model
@@ -309,10 +311,19 @@ Assertions are semantic (facts/tool usage/schema), not exact prose. Missing
 credentials or `RUN_LIVE_TESTS != 1` cause clear skips with no network calls.
 The missing-key configuration scenario (10) is covered offline.
 
-**Current live status:** not run — blocked because no `.env`,
-`GOOGLE_API_KEY`, or `GEMINI_MODEL` is configured. OpenAI and Anthropic live
-smoke tests are optional and not configured (factory dispatch is tested
-offline with monkeypatched classes). See `docs/api-verification.md`.
+**Latest live result (2026-12-17):** **`9 passed in 104.16s`** using
+`GEMINI_MODEL=gemini-3.5-flash-lite` and an operator-supplied Google AI Studio
+key in the local, git-ignored `.env`. A direct SDK smoke call through the
+factory also returned `OK`, and a headless Streamlit launch served
+`/_stcore/health` HTTP 200 `ok` with page HTTP 200. Model IDs are
+account-specific: during setup, `gemini-2.5-flash` returned 404 (no longer
+available to new users) and `gemini-3.5-flash` returned 503 (high demand);
+list available models with your key and pick one that supports
+`generateContent`. OpenAI and Anthropic live smoke tests remain optional and
+not configured (no keys; factory dispatch is tested offline with
+monkeypatched classes). The manual browser checklist in `specific.specs.md`
+§8.4 has not been completed. The key is never recorded in this repository.
+See `docs/api-verification.md`.
 
 ---
 
@@ -375,8 +386,10 @@ offline with monkeypatched classes). See `docs/api-verification.md`.
    guarantees no pre-Submit reveal.
 3. **Model-dependent live behavior:** live answers, tool compliance, and
    summarizer quality depend on the operator-supplied provider model; model
-   IDs vary by account and change over time. Live behavior has not been
-   verified in this environment because no credentials are available.
+   IDs vary by account and change over time. The live Gemini suite passed
+   using `gemini-3.5-flash-lite` on 2026-12-17; other models or accounts may
+   behave differently (`gemini-2.5-flash` was not available to new users and
+   `gemini-3.5-flash` was high-demand limited during setup).
 4. **Approximate summarization thresholds:** the default middleware token
    counter is an approximation (not an exact provider tokenizer count), so
    token thresholds are approximate estimates. Summarization adds extra model
@@ -396,8 +409,9 @@ offline with monkeypatched classes). See `docs/api-verification.md`.
    and no required LangChain component was silently replaced.
 9. **AppTest scope:** offline AppTest covers layout, config banners, streaming
    outputs (including a real scripted agent tool loop), errors, memory,
-   provider lifecycle, planner states, and quiz no-reveal behavior. A live
-   browser smoke with real provider calls was not possible without credentials.
+   provider lifecycle, planner states, and quiz no-reveal behavior. The live
+   Gemini suite and a Streamlit launch health check passed, but the manual
+   browser visual checklist in `specific.specs.md` §8.4 was not completed.
 
 See `specific.specs.md` §10 for the canonical limitations and
 `docs/api-verification.md` for detailed probe evidence and live-verification

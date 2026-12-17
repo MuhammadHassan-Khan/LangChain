@@ -129,15 +129,19 @@ def live_google():
 def test_live_general_teaching_answer_without_tool_call(live_google):
     messages, reply = _invoke(
         live_google.resources.main_agent,
-        "Explain what an AI agent is for a beginner. Give a short definition "
-        "and one practical example.",
+        "Explain why testing your code is important when learning Python. "
+        "Give a short explanation and one practical example.",
     )
 
-    assert "course_schedule" not in _called_tools(messages)
+    assert _called_tools(messages) == []
     assert not any(isinstance(m, ToolMessage) for m in messages)
     lower = reply.lower()
-    assert "agent" in lower
+    assert "test" in lower
     assert len(reply) >= 80
+    assert any(
+        marker in lower
+        for marker in ("bug", "mistake", "error", "catch", "confidence", "reliab")
+    )
     assert any(
         marker in lower
         for marker in ("example", "for instance", "such as", "imagine", "like a")
@@ -190,7 +194,11 @@ def test_live_glossary_known_and_unknown_term(live_google):
     )
     lower = unknown_reply.lower()
     assert "quantum basket weaving" in lower
-    honest = any(
+    honest = bool(
+        re.search(
+            r"(?:not|isn't|is not|doesn't|does not)[^.\n]{0,60}glossary", lower
+        )
+    ) or any(
         marker in lower
         for marker in (
             "not in the course glossary",
@@ -199,11 +207,6 @@ def test_live_glossary_known_and_unknown_term(live_google):
             "isn't in the glossary",
             "is not part of the glossary",
             "isn't part of the glossary",
-            "not part of the course glossary",
-            "does not include",
-            "doesn't include",
-            "does not contain",
-            "doesn't contain",
             "no entry",
         )
     )

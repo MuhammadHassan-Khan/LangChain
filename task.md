@@ -100,10 +100,10 @@
   - Convert missing SDK/constructor credential errors to `ConfigurationError` with install/fix hint and no secret values.
   - Done when: tests with monkeypatched provider class assert dispatch and kwargs; only this module imports `langchain_google_genai`; no network needed.
 
-- [!] **T-302 — Live Google smoke (if credentials exist)**
+- [x] **T-302 — Live Google smoke (if credentials exist)**
   - Run a minimal model invocation using `get_provider_config("google")` and the factory. Record model ID/date/result in `docs/api-verification.md`.
   - Done when: smoke succeeds, or task is marked `[!]` with "no Gemini credentials available".
-  - **Status (2026-12-17):** `[!]` blocked: no Gemini credentials available (`.env` absent, `GOOGLE_API_KEY`/`GEMINI_MODEL` unset); no live smoke was run.
+  - **Status (2026-12-17):** `[x]` verified via local git-ignored `.env`: models list HTTP 200; direct factory (`ChatGoogleGenerativeAI`) smoke with `gemini-3.5-flash-lite` returned `OK`. (`gemini-2.5-flash` returned 404 no longer available to new users; `gemini-3.5-flash` returned 503 high demand during setup.)
 
 ---
 
@@ -145,10 +145,10 @@
   - Validate request non-empty/trimmed/≤1000 chars before invoke; invoke as single user message; read `result.get("structured_response")`; ensure `StudyPlan` type/revalidation; map missing/wrong/invalid/API errors to `PlanGenerationError` with safe message.
   - Done when: mocked-invoke tests pass for success, missing key, `None`, wrong type, invalid plan, provider error, empty/oversized input (model not called).
 
-- [!] **T-504 — Live Gemini planner verification (if credentials exist)**
+- [x] **T-504 — Live Gemini planner verification (if credentials exist)**
   - Run real structured planning for "Plan LangChain basics, 1 hour per topic." and a fixed 3-topic/2-hour request; verify validated `StudyPlan`, order, and totals.
   - Done when: live results recorded, or `[!]` blocked with missing-credential note.
-  - **Status (2026-12-17):** `[!]` blocked: no Gemini credentials. Offline real-agent/scripted structured-output probe passed (`result["structured_response"]` is `StudyPlan`); live calls not run.
+  - **Status (2026-12-17):** `[x]` live run passed as part of `tests/test_live_gemini.py` (9 passed in 104.16s, `gemini-3.5-flash-lite`): validated `structured_response` `StudyPlan`, ordered 3 topics/2h, count and total 6.0.
 
 ---
 
@@ -187,10 +187,10 @@
   - Use fake main/summarizer models and low thresholds: confirm older state is summarized/reduced, recent messages kept, next turn succeeds, summary facts reach the model; test summarizer exception at boundary, safe message, and whether same thread remains usable (document if not).
   - Done when: `tests/test_summarization.py` passes offline and evidence shows summarization actually triggered.
 
-- [!] **T-705 — Live Gemini summarization verification (if credentials exist)**
+- [x] **T-705 — Live Gemini summarization verification (if credentials exist)**
   - With low thresholds and real Gemini models, state a name/fact, converse past threshold, verify summary triggered, next turn responds, and name fact remains available.
   - Done when: live result recorded, or `[!]` blocked with credential note.
-  - **Status (2026-12-17):** `[!]` blocked: no Gemini credentials. Offline `SummarizationMiddleware` trigger/fact/failure behavior verified in `tests/test_summarization.py`; live low-threshold run not executed.
+  - **Status (2026-12-17):** `[x]` live low-threshold summarization scenario passed in `tests/test_live_gemini.py` (9 passed total, 104.16s, `gemini-3.5-flash-lite`); real summarizer triggered, name fact preserved, next turn succeeded.
 
 ---
 
@@ -241,10 +241,10 @@
   - Topic/difficulty selects + Load → public `QuizView` only in state; radio with `index=None` and quiz-specific key; Submit requires selection, grades deterministically, stores/shows feedback, correct answer, explanation, counters; next question clears feedback and reveals nothing prematurely.
   - Done when: `tests/test_quiz_ui.py` AppTest passes without any API key, proving no answer/explanation/correct styling before Submit, no reveal on radio change, feedback after Submit, counter updates, clean next question.
 
-- [!] **T-906 — UI error-state polish and accessibility**
+- [/] **T-906 — UI error-state polish and accessibility**
   - Ensure banners/errors use native components, explicit text (not color only), disabled controls where appropriate, no raw traceback/secret; progress/status collapses after completion; partial answers clearly marked incomplete.
   - Done when: AppTest/error tests cover missing config, mid-stream failure, empty assistant response, planner error; manual visual check has no console errors.
-  - **Status (2026-12-17):** `[!]` partially verified: AppTest/error coverage passes (`test_app.py`, `test_quiz_ui.py`), but the manual visual check with live flows was not run (no Gemini credentials; tracked with T-1005).
+  - **Status (2026-12-17):** `[/]` in progress: AppTest/error coverage passes (`test_app.py`, `test_quiz_ui.py`), live Gemini suite passed, and Streamlit headless launch health check returned HTTP 200; manual browser visual check of live flows (spec §8.4) still pending.
 
 ---
 
@@ -266,11 +266,11 @@
   - Run `pytest -q` in a clean venv shell (no live env needed). Fix failures and warnings; remove scratch files/unused code.
   - Done when: offline suite passes fully; live tests are skipped/deselected with clear reason; pass count recorded.
 
-- [!] **T-1005 — Run live Gemini verification and manual UI checklist**
+- [/] **T-1005 — Run live Gemini verification and manual UI checklist**
   - If valid Google config exists: run `RUN_LIVE_TESTS=1 pytest -q -m live tests/test_live_gemini.py`, then `streamlit run app.py` and complete spec §8.4 checklist; record results/model/date.
   - If no credentials: mark this task `[!]` "blocked: no Gemini credentials"; keep all other evidence and state clearly in README/final report.
   - Done when: results recorded or blocker explicitly documented; no live claim without a real run.
-  - **Status (2026-12-17):** `[!]` blocked: no Gemini credentials. `pytest -q -m live tests/test_live_gemini.py -rs` skipped all 9 live tests with an opt-in/credential reason; live suite and manual UI checklist were not run and no live claims are made.
+  - **Status (2026-12-17):** `[/]` in progress: live Gemini suite passed 9/9 in 104.16s with `gemini-3.5-flash-lite`; headless Streamlit launch served `/_stcore/health` HTTP 200 `ok` and page HTTP 200 with no log errors. Manual browser checklist (spec §8.4) not yet performed.
 
 - [x] **T-1006 — Acceptance and traceability audit**
   - Walk spec §9 checklist; map each criterion to task IDs/tests/evidence; update task statuses; verify no requirement is silently dropped and all deviations are documented.
@@ -305,19 +305,20 @@
 
 ## Verification snapshot (2026-12-17)
 
-- **Offline suite:** `.venv\Scripts\python.exe -m pytest -q` → **346 passed, 9 skipped in 29.12s** (the 9 skipped are the opt-in live Gemini tests). No network or real keys used.
-- **Live opt-in check:** `.venv\Scripts\python.exe -m pytest -q -m live tests/test_live_gemini.py -rs` → **9 skipped in 0.25s**; reason: `live tests are opt-in: set RUN_LIVE_TESTS=1 with MODEL_PROVIDER=google, GEMINI_MODEL, and GOOGLE_API_KEY`. Environment had `.env` absent and `RUN_LIVE_TESTS`/`GOOGLE_API_KEY`/`GEMINI_MODEL` unset.
-- **API/version evidence:** `docs/api-verification.md` (signatures, provider keywords, streaming v2 shapes, structured output `ToolStrategy`/`structured_response`, summarization trigger/failure behavior, dependency pin deviation).
-- **Security audit:** `.env.example` contains placeholder/empty values only; `.gitignore` ignores `.env`, `.env.*`, `.streamlit/secrets.toml`, `.venv/`, caches; `test_settings.py` asserts both; grep found no unsafe HTML, `eval`/`exec`/`os.system`, real credential prefixes, or secret logging in source; error messages from `config/errors.py` use only fixed strings and exception type/status; logger calls log event labels/exception class/category only. `SecretStr` repr/str redaction covered for all providers.
+- **Offline suite:** `.venv\Scripts\python.exe -m pytest -q` → **346 passed, 9 skipped in 31.05s** (the 9 skipped are the opt-in live Gemini tests). No network calls made by the default suite.
+- **Live Gemini run:** with local git-ignored `.env` (`MODEL_PROVIDER=google`, `GEMINI_MODEL=gemini-3.5-flash-lite`, real `GOOGLE_API_KEY`), `pytest -q -m live tests/test_live_gemini.py -rs` → **9 passed in 104.16s**. Direct factory smoke returned `OK`; models endpoint HTTP 200 with 52 `generateContent` models. `gemini-2.5-flash` → 404 (no longer available to new users); `gemini-3.5-flash` → 503 high demand during setup.
+- **Streamlit launch:** headless `streamlit run app.py` → `/_stcore/health` HTTP 200 `ok`, page HTTP 200, no errors in logs. Manual browser checklist (spec §8.4) still pending.
+- **API/version evidence:** `docs/api-verification.md` (signatures, provider keywords, streaming v2 shapes, structured output `ToolStrategy`/`structured_response`, summarization trigger/failure behavior, dependency pin deviation, live run results).
+- **Security audit:** `.env.example` contains placeholder/empty values only; `.gitignore` ignores `.env`, `.env.*`, `.streamlit/secrets.toml`, `.venv/`, caches; `test_settings.py` asserts both; grep found no unsafe HTML, `eval`/`exec`/`os.system`, real credential prefixes, or secret logging in source; error messages from `config/errors.py` use only fixed strings and exception type/status; logger calls log event labels/exception class/category only. `SecretStr` repr/str redaction covered for all providers. The provided API key was stored only in git-ignored `.env` and never appears in committed files or test logs.
 - **Docstring audit:** AST scan of all non-test source modules found zero missing module/public-class/public-function docstrings; core logic includes educational comments.
-- **Live/blocked summary:** Google live suite/smoke/planner/summarization, manual live UI checklist, and optional OpenAI/Anthropic live smoke were not run due to missing credentials; see T-302, T-504, T-705, T-804, T-906, T-1005 and `docs/api-verification.md` §7.
+- **Blocked/partial summary:** T-804 optional OpenAI/Anthropic live smoke not configured (no keys). T-906 and T-1005 in progress pending manual browser UI checklist (spec §8.4); live Gemini suite and launch health check passed. T-302/T-504/T-705 completed with live evidence. See `docs/api-verification.md` §7.
 
 ## Final sign-off block (complete in Phase 10)
 
-- Offline suite result: `2026-12-17 — .\.venv\Scripts\python.exe -m pytest -q → 346 passed, 9 skipped in 29.12s (default offline, deterministic; 9 skipped are opt-in live tests).`
-- Live Gemini result: `NOT RUN — blocked: no Gemini credentials (.env absent; RUN_LIVE_TESTS, GOOGLE_API_KEY, GEMINI_MODEL unset). tests/test_live_gemini.py contains 9 scenarios; opt-in command skipped all 9 with clear reasons; no live model ID/result or live claim exists.`
-- Manual UI checklist: `NOT RUN for live flows — blocked: no Gemini credentials. Offline AppTest covers layout, sidebar/config banners, quiz no-reveal, streaming real tool-loop, errors, memory/new conversation, provider switching, planner success/errors (test_app.py 38 tests + test_quiz_ui.py 10 tests).`
+- Offline suite result: `2026-12-17 — .\.venv\Scripts\python.exe -m pytest -q → 346 passed, 9 skipped in 31.05s (default offline, deterministic; 9 skipped are opt-in live tests).`
+- Live Gemini result: `PASSED — 2026-12-17: RUN_LIVE_TESTS=1 MODEL_PROVIDER=google pytest -q -m live tests/test_live_gemini.py -rs → 9 passed in 104.16s using gemini-3.5-flash-lite and an operator-supplied key in local git-ignored .env. Direct SDK smoke returned OK. Earlier model probes: gemini-2.5-flash → 404 unavailable to new users; gemini-3.5-flash → 503 high demand.`
+- Manual UI checklist: `NOT COMPLETE — automated AppTest covers UI states offline; headless Streamlit launch health check returned HTTP 200 ok; live Gemini suite passed. Manual browser checklist in spec §8.4 still pending (T-906/T-1005 in progress).`
 - Optional OpenAI/Anthropic live smoke: `Not configured — no OpenAI/Anthropic keys; optional per spec. Factory dispatch and secret-redaction tests pass offline with monkeypatched classes.`
 - Approved deviations from spec: `Pinned langchain 1.5.3 / langgraph 1.3.1 / langgraph-sdk 0.4.15 / langchain-core 1.9.5 instead of baseline 1.7.0 / 1.3.4 because meteorjson (required by langgraph-sdk >= 0.4.16) is blocked by local Application Control; all used APIs probed against installed versions. No required LangChain component replaced. Recorded in docs/api-verification.md, specific.specs.md §4.1, and plan.md.`
-- Remaining limitations: `spec §10 limitations plus: live behavior unverified without credentials; chat quiz answers remain in model context (only Quiz Practice panel strictly hides answers); summarizer failure retries 3 attempts then propagates with safe generic guidance and same-thread recovery once summarizer is healthy; manual live UI checklist pending credentials.`
+- Remaining limitations: `spec §10 limitations plus: live behavior verified only on gemini-3.5-flash-lite (other models/accounts may differ); manual browser UI checklist pending; chat quiz answers remain in model context (only Quiz Practice panel strictly hides answers); summarizer failure retries 3 attempts then propagates with safe generic guidance and same-thread recovery once summarizer is healthy.`
 

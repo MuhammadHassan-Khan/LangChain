@@ -265,58 +265,93 @@ mechanics execute offline and deterministically.
 
 ---
 
-## 6. Test evidence (offline)
+## 6. Test evidence
 
 Run date: 2026-12-17.
 
+### Offline suite (default)
+
 ```powershell
 .\.venv\Scripts\python.exe -m pytest -q
-# 346 passed, 9 skipped in 29.12s
+# 346 passed, 9 skipped in 31.05s
 ```
 
 The 9 skipped tests are the opt-in live Gemini tests. Running them without
-opt-in:
+opt-in skips with the reason:
 
-```powershell
-.\.venv\Scripts\python.exe -m pytest -q -m live tests/test_live_gemini.py -rs
-# 9 skipped in 0.25s
-# reason: live tests are opt-in: set RUN_LIVE_TESTS=1 with MODEL_PROVIDER=google,
-#         GEMINI_MODEL, and GOOGLE_API_KEY
+```text
+live tests are opt-in: set RUN_LIVE_TESTS=1 with MODEL_PROVIDER=google, GEMINI_MODEL, and GOOGLE_API_KEY
 ```
 
 No network calls are made by the default suite.
+
+### Live Gemini suite (opt-in; real network)
+
+A local `.env` (ignored by git; never committed) was configured with
+`MODEL_PROVIDER=google`, `GEMINI_MODEL=gemini-3.5-flash-lite`, and a real
+Google AI Studio key in `GOOGLE_API_KEY`. The key itself is not recorded in
+this repository.
+
+```powershell
+$env:RUN_LIVE_TESTS = "1"
+$env:MODEL_PROVIDER = "google"
+.\.venv\Scripts\python.exe -m pytest -q -m live tests/test_live_gemini.py -rs
+# 9 passed in 104.16s (0:01:44)
+```
+
+Model availability observed with this key on 2026-12-17:
+
+- `GET /v1beta/models` returned HTTP 200 with 52 `generateContent` models.
+- `gemini-2.5-flash` returned HTTP 404: no longer available to new users; the
+  API error recommended `models/gemini-3.5-flash-lite`.
+- `gemini-3.5-flash` returned HTTP 503 (high demand) on a REST probe, and the
+  SDK call stalled/retried until timeout.
+- `gemini-3.5-flash-lite` worked: a direct SDK smoke through
+  `create_chat_model` returned `OK`, and the full live suite passed 9/9.
+
+Live-test calibration notes (no policy weakened):
+
+- Scenario 1 uses a genuinely general teaching question ("Explain why testing
+  your code is important when learning Python...") because asking to explain
+  "AI agent" reasonably triggers the glossary tool (`Agent` is a glossary term).
+  The assertion requires zero tool calls plus a beginner explanation + example.
+- Scenario 3's unknown-term honesty check matches negation near "glossary"
+  (e.g., "not in our course glossary"); the model called `define_term`, the tool
+  reported the term absent, and the reply did not fabricate glossary data.
 
 ---
 
 ## 7. Live verification status
 
-Recorded on 2026-12-17:
-
-- `.env` is absent.
-- `RUN_LIVE_TESTS` is unset; `GOOGLE_API_KEY` is unset; `GEMINI_MODEL` is
-  unset.
-
-Therefore:
+Recorded on 2026-12-17 after configuring the local, git-ignored `.env`:
 
 | Check | Status |
 |---|---|
-| Google Gemini live model smoke (T-302) | **Not run — blocked: no Gemini credentials.** |
-| Live Gemini suite scenarios 1–9 (`tests/test_live_gemini.py`, T-1005) | **Not run — blocked: no Gemini credentials.** Tests are written and skip with the reason above; no model ID/date results exist yet. |
-| Live Gemini planner verification (T-504) | **Not run — blocked: no Gemini credentials.** Offline real-agent/scripted structured-output probe passed (section 3). |
-| Live Gemini summarization verification (T-705) | **Not run — blocked: no Gemini credentials.** Offline real `SummarizationMiddleware` trigger/fact/failure tests passed (section 2). |
-| Manual Streamlit smoke with live flows (T-1005) | **Not run — blocked: no Gemini credentials.** Offline AppTest covers layout, streaming, error states, planner, quiz no-reveal, memory/new conversation, and provider switching. |
-| OpenAI live smoke (T-804) | **Not configured — no OpenAI credentials.** Factory dispatch/redaction tests pass offline; optional per spec. |
-| Anthropic live smoke (T-804) | **Not configured — no Anthropic credentials.** Factory dispatch/redaction tests pass offline; optional per spec. |
+| Google Gemini live model smoke (T-302) | **Passed** — factory built `ChatGoogleGenerativeAI` with `gemini-3.5-flash-lite`; SDK invocation returned `OK`. |
+| Live Gemini suite scenarios 1–9 (`tests/test_live_gemini.py`, T-1005) | **Passed** — `9 passed in 104.16s`, model `gemini-3.5-flash-lite` (teaching without tool, schedule facts, glossary known/unknown, study hours 7.5, quiz withhold/evaluate, memory/isolation, planner `StudyPlan`, streaming + status, low-threshold summarization preservation). |
+| Live Gemini planner verification (T-504) | **Passed** — within the live suite: real `response_format=StudyPlan`, `structured_response`, ordered topics and totals. |
+| Live Gemini summarization verification (T-705) | **Passed** — within the live suite: low-threshold real summarizer triggered, name fact preserved, next turn succeeded. |
+| Streamlit launch with live config | **Passed health check** — headless `streamlit run app.py` served `/_stcore/health` HTTP 200 `ok` and page HTTP 200 with no errors in logs. |
+| Manual Streamlit smoke with live flows (T-1005, T-906) | **Not run** — manual browser checklist in `specific.specs.md` §8.4 (clicking through all flows, visual accessibility check) is still pending. Automated AppTest covers UI states offline. |
+| OpenAI live smoke (T-804) | **Not configured** — no OpenAI credentials. Factory dispatch/redaction tests pass offline; optional per spec. |
+| Anthropic live smoke (T-804) | **Not configured** — no Anthropic credentials. Factory dispatch/redaction tests pass offline; optional per spec. |
 
-When credentials are available:
+Notes:
 
-1. Copy `.env.example` to `.env`, set `MODEL_PROVIDER=google`, a valid
-   `GEMINI_MODEL`, and a real `GOOGLE_API_KEY`.
-2. Run
-   `RUN_LIVE_TESTS=1 .\.venv\Scripts\python.exe -m pytest -q -m live tests/test_live_gemini.py`
-   and record the model ID, date, and result here.
-3. Run `streamlit run app.py` and complete the manual checklist in
-   `specific.specs.md` §8.4.
+- `GEMINI_MODEL` is operator-supplied and account-specific; choose a model
+  returned by your account's models list. During setup, `gemini-2.5-flash` was
+  unavailable to new users and `gemini-3.5-flash` was high-demand limited;
+  `gemini-3.5-flash-lite` worked.
+- The API key is stored only in the local `.env` (ignored by `.gitignore`) and
+  is redacted in provider config representations. If a key is pasted into chat
+  or any shared log, rotate it in Google AI Studio after use.
 
-No live behavior is claimed as verified in this repository until that run is
-recorded.
+To rerun:
+
+```powershell
+$env:RUN_LIVE_TESTS = "1"
+$env:MODEL_PROVIDER = "google"
+.\.venv\Scripts\python.exe -m pytest -q -m live tests/test_live_gemini.py -rs
+.\.venv\Scripts\python.exe -m streamlit run app.py
+# complete the manual checklist in specific.specs.md §8.4
+```
