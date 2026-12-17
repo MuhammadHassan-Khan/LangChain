@@ -15,7 +15,7 @@ from langgraph.checkpoint.memory import InMemorySaver
 from streamlit.testing.v1 import AppTest
 
 import agent.resources as resources_module
-import app as app_module
+import streamlit_app as app_module
 from agent.main_agent import build_main_agent
 from agent.planner_agent import MAX_PLAN_REQUEST_CHARS, PlanGenerationError, generate_study_plan
 from config.errors import (
@@ -42,7 +42,7 @@ from tools.quiz_engine import (
     pick_quiz_question,
 )
 
-APP_PATH = Path(__file__).resolve().parents[1] / "app.py"
+APP_PATH = Path(__file__).resolve().parents[1] / "streamlit_app.py"
 TEST_GOOGLE_KEY = "fake-google-key-for-tests"
 TEST_GOOGLE_MODEL = "gemini-test-model"
 

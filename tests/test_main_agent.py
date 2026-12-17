@@ -73,6 +73,7 @@ def test_prompt_text_is_not_duplicated_outside_prompts_module():
         *PROJECT_ROOT.joinpath("schemas").glob("*.py"),
         *PROJECT_ROOT.joinpath("tools").glob("*.py"),
         PROJECT_ROOT / "app.py",
+        PROJECT_ROOT / "streamlit_app.py",
     ]
     for path in source_files:
         if path.name == "prompts.py":

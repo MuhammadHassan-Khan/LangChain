@@ -193,6 +193,7 @@ def test_provider_sdks_are_imported_only_in_model_factory():
         *PROJECT_ROOT.joinpath("schemas").glob("*.py"),
         *PROJECT_ROOT.joinpath("tools").glob("*.py"),
         PROJECT_ROOT / "app.py",
+        PROJECT_ROOT / "streamlit_app.py",
     ]
     hits: dict[str, list[str]] = {}
     for path in scanned:

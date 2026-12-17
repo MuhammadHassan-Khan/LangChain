@@ -8,7 +8,7 @@ from streamlit.testing.v1 import AppTest
 
 from data.quiz_bank import QUIZ_BANK, QuizRecord
 
-APP_PATH = Path(__file__).resolve().parents[1] / "app.py"
+APP_PATH = Path(__file__).resolve().parents[1] / "streamlit_app.py"
 
 EXPECTED_TOPIC_LABELS = [
     "Python fundamentals",

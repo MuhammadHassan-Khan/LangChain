@@ -58,26 +58,31 @@ provider's credentials.
 
 ```text
                        ┌──────────────────────────────────────────────┐
-Streamlit app.py ─────►│ config/settings.py  (.env loading, validation│
- (Chat / Planner /     │ ProviderConfig with SecretStr, Settings)     │
-  Quiz / Sidebar)      └──────────────────────┬───────────────────────┘
-        │                                     │ selected provider only
-        │ st.cache_resource                   ▼
-        │                         agent/resources.py
-        │               ┌─────────────┼───────────────────┐
-        │               ▼             ▼                   ▼
-        │        main model   summarizer model     planner model
-        │               │             │                   │
-        │               ▼             ▼                   ▼
-        │      create_agent()  SummarizationMiddleware  create_agent()
-        │      + 4 tools       (official, on main)      + study_hours
-        │      + MAIN prompt   + InMemorySaver          + response_format=StudyPlan
-        │               │                                   │
-        │               ▼                                   ▼
-        │        agent/streaming.py               result["structured_response"]
-        │        (v2 messages + updates)                    │
-        │               │                            schemas/study_plan.py
-        └───────────────┴──────────────► UI rendering ◄────┘
+app.py (ASGI launcher)►│ streamlit_app.py (Streamlit UI, state, tabs)│
+ (Vercel / uvicorn /   └──────────────────────┬───────────────────────┘
+  streamlit run)                             ▼
+                       ┌──────────────────────────────────────────────┐
+                       │ config/settings.py  (.env loading, validation│
+                       │ ProviderConfig with SecretStr, Settings)     │
+                       └──────────────────────┬───────────────────────┘
+                                              │ selected provider only
+                                 st.cache_resource
+                                              ▼
+                                  agent/resources.py
+                        ┌─────────────┼───────────────────┐
+                        ▼             ▼                   ▼
+                 main model   summarizer model     planner model
+                        │             │                   │
+                        ▼             ▼                   ▼
+               create_agent()  SummarizationMiddleware  create_agent()
+               + 4 tools       (official, on main)      + study_hours
+               + MAIN prompt   + InMemorySaver          + response_format=StudyPlan
+                        │                                   │
+                        ▼                                   ▼
+                 agent/streaming.py               result["structured_response"]
+                 (v2 messages + updates)                    │
+                        │                            schemas/study_plan.py
+                        └───────────────► UI rendering ◄────┘
 
 Quiz Practice ──► tools/quiz_engine.py ──► data/quiz_bank.py (local, no LLM)
 Chat tools    ──► tools/{schedule,glossary,study,quiz}_tool.py ──► data/ + schemas/
@@ -119,12 +124,12 @@ py -3.12 -m venv .venv
 Copy-Item .env.example .env
 # Edit .env: set GEMINI_MODEL to a model available to your account and
 # GOOGLE_API_KEY to your real key. Never commit .env.
-streamlit run app.py
+.\.venv\Scripts\python.exe -m streamlit run app.py
 ```
 
-If PowerShell blocks activation, either run
-`Set-ExecutionPolicy -Scope Process Bypass` for that shell or call
-`.\.venv\Scripts\python.exe -m streamlit run app.py` directly.
+If PowerShell blocks activation, call the venv Python directly as shown above.
+You can also run `streamlit run app.py` after activation, or
+`.\.venv\Scripts\python.exe -m uvicorn app:app --host 127.0.0.1 --port 8501`.
 
 ### macOS / Linux (POSIX)
 
@@ -137,6 +142,7 @@ python -m pip install -r requirements-dev.txt
 cp .env.example .env
 # Edit .env with GEMINI_MODEL and GOOGLE_API_KEY
 streamlit run app.py
+# or: uvicorn app:app --host 127.0.0.1 --port 8501
 ```
 
 The app opens in your browser (default `http://localhost:8501`). Stop with
@@ -173,14 +179,64 @@ integers. Change values in `.env`, then restart the Streamlit process.
 ## Running
 
 ```powershell
-streamlit run app.py
-```
-
-or, without activating the venv:
-
-```powershell
 .\.venv\Scripts\python.exe -m streamlit run app.py
 ```
+
+Also supported:
+
+```powershell
+.\.venv\Scripts\python.exe app.py
+.\.venv\Scripts\python.exe -m uvicorn app:app --host 127.0.0.1 --port 8501
+```
+
+## Deploy on Vercel
+
+This repo is prepared so Vercel can detect a Python entrypoint:
+
+- `app.py` exports a top-level ASGI `app` (`app = st.App("streamlit_app.py")`).
+  This fixes the Vercel error: *"Found app.py but it does not export a
+  top-level \"app\", \"application\", or \"handler\" variable."*
+- `streamlit_app.py` contains the Streamlit UI.
+- `requirements.txt` contains the pinned runtime dependencies (including
+  `streamlit`, which provides the ASGI server dependencies used by `st.App`).
+
+### Vercel project settings
+
+1. Import/connect the GitHub repo in Vercel (framework preset can remain
+   "Other"; Vercel detects Python from `requirements.txt` / `app.py`).
+2. Add Environment Variables in Vercel Project Settings (do **not** upload
+   `.env`):
+   - `MODEL_PROVIDER` = `google` (or `openai` / `anthropic`)
+   - `GEMINI_MODEL` = a Gemini model ID available to your account
+   - `GOOGLE_API_KEY` = your Google AI Studio / Gemini API key
+   - Optional: `GEMINI_SUMMARIZER_MODEL`, summarization threshold vars.
+   - If using OpenAI/Anthropic instead, set that provider's `*_MODEL` and
+     `*_API_KEY` vars and select that provider.
+3. Deploy the `main` branch.
+
+### Important Vercel/runtime caveats
+
+- **Secrets:** set keys in Vercel Environment Variables. Never commit `.env` or
+  paste keys into source/docs.
+- **WebSockets / streaming:** Streamlit uses a WebSocket connection for UI
+  updates and chat streaming. Vercel Python WebSocket support is beta and
+  depends on Fluid compute/function settings; if the UI loads but does not
+  update, check Vercel function logs and WebSocket support for your plan.
+- **Ephemeral memory:** `InMemorySaver` and `st.cache_resource` are
+  process-local. Conversation memory resets on cold starts, redeploys, and is
+  not shared across serverless instances.
+- **Function limits:** LLM calls + summarization can take longer than short
+  serverless limits. If you hit timeouts, use a shorter prompt, a faster model,
+  or deploy on a long-running Streamlit host.
+- **Best-effort alternative:** for the most native Streamlit runtime, deploy the
+  same repo to Streamlit Community Cloud (`streamlit_app.py` as the app file,
+  secrets in Community Cloud settings). The Vercel entrypoint in this repo is
+  for Vercel's Python runtime.
+
+This Vercel path was validated locally (`uvicorn app:app` served `/` and
+`/_stcore/health` HTTP 200, and the Streamlit UI loaded with an active
+WebSocket), but it has not been deployed on a real Vercel account from this
+environment.
 
 ### Example flows
 
@@ -422,7 +478,8 @@ status.
 ## Project structure
 
 ```text
-app.py                      Streamlit UI + pure state/validation helpers
+app.py                      ASGI launcher for Vercel/uvicorn; exports top-level `app`
+streamlit_app.py            Streamlit UI + pure state/validation helpers
 config/
   settings.py               Provider metadata, env validation, SecretStr config
   errors.py                 Domain errors, fixed safe messages, classify_error

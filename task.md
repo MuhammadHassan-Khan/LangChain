@@ -244,7 +244,7 @@
 - [/] **T-906 — UI error-state polish and accessibility**
   - Ensure banners/errors use native components, explicit text (not color only), disabled controls where appropriate, no raw traceback/secret; progress/status collapses after completion; partial answers clearly marked incomplete.
   - Done when: AppTest/error tests cover missing config, mid-stream failure, empty assistant response, planner error; manual visual check has no console errors.
-  - **Status (2026-12-17):** `[/]` in progress: AppTest/error coverage passes (`test_app.py`, `test_quiz_ui.py`), live Gemini suite passed, and Streamlit headless launch health check returned HTTP 200; manual browser visual check of live flows (spec §8.4) still pending.
+  - **Status (2026-12-17):** `[/]` in progress: AppTest/error coverage passes (`test_app.py`, `test_quiz_ui.py`), live Gemini suite passed, and browser smoke over the new `st.App` ASGI entrypoint showed no console errors; key flows (schedule tool, memory/new-conversation isolation, planner, quiz no-reveal before submit, missing-provider banner with quiz still usable) were exercised. Full §8.4 visual checklist not exhaustively recorded.
 
 ---
 
@@ -270,7 +270,7 @@
   - If valid Google config exists: run `RUN_LIVE_TESTS=1 pytest -q -m live tests/test_live_gemini.py`, then `streamlit run app.py` and complete spec §8.4 checklist; record results/model/date.
   - If no credentials: mark this task `[!]` "blocked: no Gemini credentials"; keep all other evidence and state clearly in README/final report.
   - Done when: results recorded or blocker explicitly documented; no live claim without a real run.
-  - **Status (2026-12-17):** `[/]` in progress: live Gemini suite passed 9/9 in 104.16s with `gemini-3.5-flash-lite`; headless Streamlit launch served `/_stcore/health` HTTP 200 `ok` and page HTTP 200 with no log errors. Manual browser checklist (spec §8.4) not yet performed.
+  - **Status (2026-12-17):** `[/]` in progress: live Gemini suite passed 9/9 in 104.16s with `gemini-3.5-flash-lite`. Browser smoke over `uvicorn app:app` and `streamlit run app.py` confirmed the new ASGI entrypoint serves the UI (WebSocket connected, no console errors) and exercised schedule tool call, memory + New-conversation isolation, planner, quiz no-reveal before submit, and missing-provider banner with quiz still usable. Full spec §8.4 click-through not exhaustively recorded.
 
 - [x] **T-1006 — Acceptance and traceability audit**
   - Walk spec §9 checklist; map each criterion to task IDs/tests/evidence; update task statuses; verify no requirement is silently dropped and all deviations are documented.
@@ -307,11 +307,11 @@
 
 - **Offline suite:** `.venv\Scripts\python.exe -m pytest -q` → **346 passed, 9 skipped in 31.05s** (the 9 skipped are the opt-in live Gemini tests). No network calls made by the default suite.
 - **Live Gemini run:** with local git-ignored `.env` (`MODEL_PROVIDER=google`, `GEMINI_MODEL=gemini-3.5-flash-lite`, real `GOOGLE_API_KEY`), `pytest -q -m live tests/test_live_gemini.py -rs` → **9 passed in 104.16s**. Direct factory smoke returned `OK`; models endpoint HTTP 200 with 52 `generateContent` models. `gemini-2.5-flash` → 404 (no longer available to new users); `gemini-3.5-flash` → 503 high demand during setup.
-- **Streamlit launch:** headless `streamlit run app.py` → `/_stcore/health` HTTP 200 `ok`, page HTTP 200, no errors in logs. Manual browser checklist (spec §8.4) still pending.
+- **Streamlit/ASGI launch:** `app.py` now exports top-level `app = st.App(streamlit_app.py)` for Vercel Python runtime. Verified locally: `uvicorn app:app` and `streamlit run app.py` served `/_stcore/health` HTTP 200 `ok` and page HTTP 200; browser smoke over uvicorn showed the Streamlit UI, active WebSocket (`/_stcore/stream` 101), no console errors, and key flows worked (schedule tool, memory isolation/new conversation, planner, quiz no-reveal, missing-provider banner with quiz still usable). Real Vercel deployment not run from this environment.
 - **API/version evidence:** `docs/api-verification.md` (signatures, provider keywords, streaming v2 shapes, structured output `ToolStrategy`/`structured_response`, summarization trigger/failure behavior, dependency pin deviation, live run results).
 - **Security audit:** `.env.example` contains placeholder/empty values only; `.gitignore` ignores `.env`, `.env.*`, `.streamlit/secrets.toml`, `.venv/`, caches; `test_settings.py` asserts both; grep found no unsafe HTML, `eval`/`exec`/`os.system`, real credential prefixes, or secret logging in source; error messages from `config/errors.py` use only fixed strings and exception type/status; logger calls log event labels/exception class/category only. `SecretStr` repr/str redaction covered for all providers. The provided API key was stored only in git-ignored `.env` and never appears in committed files or test logs.
 - **Docstring audit:** AST scan of all non-test source modules found zero missing module/public-class/public-function docstrings; core logic includes educational comments.
-- **Blocked/partial summary:** T-804 optional OpenAI/Anthropic live smoke not configured (no keys). T-906 and T-1005 in progress pending manual browser UI checklist (spec §8.4); live Gemini suite and launch health check passed. T-302/T-504/T-705 completed with live evidence. See `docs/api-verification.md` §7.
+- **Blocked/partial summary:** T-804 optional OpenAI/Anthropic live smoke not configured (no keys). T-906/T-1005 partially complete (live suite + browser smoke passed; full spec §8.4 click-through not exhaustively recorded). T-302/T-504/T-705 completed with live evidence. Vercel deployment requires setting env vars in Vercel dashboard and has serverless/WebSocket/memory caveats (documented in README). See `docs/api-verification.md` §7.
 
 ## Final sign-off block (complete in Phase 10)
 
